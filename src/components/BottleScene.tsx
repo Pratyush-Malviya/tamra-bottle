@@ -35,7 +35,7 @@ export function BottleScene({
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     renderer.setPixelRatio(dpr)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.25
+    renderer.toneMappingExposure = 1.12
     renderer.setClearColor(0x000000, 0)
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y'
     host.appendChild(renderer.domElement)
@@ -67,7 +67,7 @@ export function BottleScene({
       roughness: settings[finish].roughness,
       clearcoat: settings[finish].clearcoat,
       clearcoatRoughness: 0.22,
-      envMapIntensity: 1.7,
+      envMapIntensity: 1.35,
     })
     materialRef.current = material
 
@@ -125,6 +125,28 @@ export function BottleScene({
       group.add(water)
       openExtras.push(waterGeo, waterMat)
     }
+
+    // Soft ground contact shadow beneath the bottle so it feels physically grounded.
+    const shadowCanvas = document.createElement('canvas')
+    shadowCanvas.width = 128
+    shadowCanvas.height = 128
+    const sctx = shadowCanvas.getContext('2d')
+    if (sctx) {
+      const grad = sctx.createRadialGradient(64, 64, 4, 64, 64, 62)
+      grad.addColorStop(0, 'rgba(38, 22, 12, 0.24)')
+      grad.addColorStop(0.55, 'rgba(38, 22, 12, 0.08)')
+      grad.addColorStop(1, 'rgba(38, 22, 12, 0)')
+      sctx.fillStyle = grad
+      sctx.fillRect(0, 0, 128, 128)
+    }
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas)
+    const shadowGeo = new THREE.PlaneGeometry(1.4, 1.4)
+    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat)
+    shadowMesh.rotation.x = -Math.PI / 2
+    shadowMesh.position.y = baseY - 0.008
+    scene.add(shadowMesh)
+    openExtras.push(shadowTex, shadowGeo, shadowMat)
 
     let baseZ = 4
 

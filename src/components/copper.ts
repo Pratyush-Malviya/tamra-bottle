@@ -5,9 +5,9 @@ import type { Finish } from '../content'
 // Reflectance per finish. Metalness stays at 1: the colour tints the
 // reflection, which is what makes copper read as copper.
 export const finishSettings: Record<Finish, { color: number; roughness: number; clearcoat: number }> = {
-  polished: { color: 0xe58a58, roughness: 0.14, clearcoat: 0.15 },
-  brushed: { color: 0xd17444, roughness: 0.32, clearcoat: 0.08 },
-  aged: { color: 0xa3532d, roughness: 0.52, clearcoat: 0 },
+  polished: { color: 0xd98052, roughness: 0.18, clearcoat: 0 },
+  brushed: { color: 0xc46b40, roughness: 0.36, clearcoat: 0 },
+  aged: { color: 0x964c2a, roughness: 0.56, clearcoat: 0 },
 }
 
 export function rendererConfig() {
@@ -33,15 +33,15 @@ export function adaptiveSegments() {
 export function bottleProfile(points = 110) {
   const curve = new THREE.SplineCurve([
     new THREE.Vector2(0.002, 0),
-    new THREE.Vector2(0.3, 0),
-    new THREE.Vector2(0.428, 0.012),
-    new THREE.Vector2(0.468, 0.07),
-    new THREE.Vector2(0.472, 0.16),
-    new THREE.Vector2(0.472, 0.96),
-    new THREE.Vector2(0.458, 1.11),
-    new THREE.Vector2(0.392, 1.235),
-    new THREE.Vector2(0.292, 1.33),
-    new THREE.Vector2(0.205, 1.4),
+    new THREE.Vector2(0.28, 0),
+    new THREE.Vector2(0.395, 0.014),
+    new THREE.Vector2(0.432, 0.075),
+    new THREE.Vector2(0.435, 0.17),
+    new THREE.Vector2(0.435, 0.94),
+    new THREE.Vector2(0.422, 1.09),
+    new THREE.Vector2(0.365, 1.22),
+    new THREE.Vector2(0.278, 1.325),
+    new THREE.Vector2(0.202, 1.4),
     new THREE.Vector2(0.176, 1.455),
     new THREE.Vector2(0.176, 1.55),
     new THREE.Vector2(0.198, 1.565),
@@ -109,46 +109,38 @@ function createStudioEnvMap(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  // Warm mid-tone studio base so copper reflects gleaming amber tones without near-black shadows.
+  // Soft, diffused white-studio cyclorama with warm natural floor bounce
+  // (avoids artificial hard-edged zebra stripes on cylindrical metal).
   const bg = ctx.createLinearGradient(0, 0, 0, height)
-  bg.addColorStop(0, '#7a4a2e')
-  bg.addColorStop(0.28, '#4a2c1b')
-  bg.addColorStop(0.5, '#3d2417')
-  bg.addColorStop(0.72, '#6b3e24')
-  bg.addColorStop(1, '#4a2b1a')
+  bg.addColorStop(0, '#f7f3ee')
+  bg.addColorStop(0.26, '#e6dcd2')
+  bg.addColorStop(0.48, '#b8a290')
+  bg.addColorStop(0.62, '#9a7c65')
+  bg.addColorStop(0.82, '#c8b09c')
+  bg.addColorStop(1, '#8c6b54')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, width, height)
 
-  // Warm copper-cream horizon bounce band.
-  const horizon = ctx.createLinearGradient(0, height * 0.3, 0, height * 0.72)
-  horizon.addColorStop(0, 'rgba(224, 134, 78, 0)')
-  horizon.addColorStop(0.5, 'rgba(235, 148, 90, 0.72)')
-  horizon.addColorStop(1, 'rgba(180, 96, 48, 0)')
-  ctx.fillStyle = horizon
-  ctx.fillRect(0, height * 0.3, width, height * 0.42)
-
-  const addSoftbox = (x: number, y: number, w: number, h: number, color: string) => {
-    const grad = ctx.createLinearGradient(x, y, x + w, y)
-    grad.addColorStop(0, 'rgba(255,255,255,0)')
-    grad.addColorStop(0.2, color)
-    grad.addColorStop(0.8, color)
+  const addSoftGlow = (cx: number, cy: number, rx: number, ry: number, inner: string) => {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(1, ry / rx)
+    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx)
+    grad.addColorStop(0, inner)
+    grad.addColorStop(0.55, inner.replace(/[\d.]+\)$/, '0.35)'))
     grad.addColorStop(1, 'rgba(255,255,255,0)')
     ctx.fillStyle = grad
-    ctx.fillRect(x, y, w, h)
+    ctx.beginPath()
+    ctx.arc(0, 0, rx, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
-  // Wide warm studio strip lights for bright, lustrous cylindrical copper reflections.
-  addSoftbox(width * 0.08, height * 0.1, width * 0.18, height * 0.78, 'rgba(255, 244, 232, 0.96)')
-  addSoftbox(width * 0.34, height * 0.15, width * 0.12, height * 0.68, 'rgba(255, 224, 194, 0.9)')
-  addSoftbox(width * 0.6, height * 0.12, width * 0.15, height * 0.75, 'rgba(255, 246, 236, 0.94)')
-  addSoftbox(width * 0.84, height * 0.18, width * 0.1, height * 0.62, 'rgba(235, 242, 255, 0.7)')
-
-  // Overhead warm ceiling softbox.
-  const topGrad = ctx.createRadialGradient(width * 0.5, height * 0.08, 12, width * 0.5, height * 0.08, width * 0.42)
-  topGrad.addColorStop(0, 'rgba(255, 246, 235, 0.95)')
-  topGrad.addColorStop(1, 'rgba(255, 246, 235, 0)')
-  ctx.fillStyle = topGrad
-  ctx.fillRect(0, 0, width, height * 0.5)
+  // Broad, feathered studio softboxes and natural negative-fill falloff.
+  addSoftGlow(width * 0.18, height * 0.36, width * 0.16, height * 0.34, 'rgba(255, 250, 245, 0.85)')
+  addSoftGlow(width * 0.54, height * 0.3, width * 0.22, height * 0.32, 'rgba(255, 246, 236, 0.72)')
+  addSoftGlow(width * 0.82, height * 0.42, width * 0.15, height * 0.28, 'rgba(244, 247, 252, 0.55)')
+  addSoftGlow(width * 0.38, height * 0.54, width * 0.12, height * 0.26, 'rgba(72, 46, 32, 0.45)')
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.mapping = THREE.EquirectangularReflectionMapping
@@ -181,7 +173,7 @@ export function acquireSharedAssets() {
     const bodyGeo = new THREE.LatheGeometry(bottleProfile(seg.spline), seg.lathe)
     bodyGeo.computeVertexNormals()
     const collarGeo = new THREE.TorusGeometry(0.181, 0.02, seg.torus, seg.radial)
-    const engraveGeo = new THREE.CylinderGeometry(0.4748, 0.4748, 0.5, seg.radial, 1, true, -0.85, 1.7)
+    const engraveGeo = new THREE.CylinderGeometry(0.4378, 0.4378, 0.5, seg.radial, 1, true, -0.85, 1.7)
     const capGeo = new THREE.CylinderGeometry(0.181, 0.187, 0.125, seg.radial)
     const capTopGeo = new THREE.SphereGeometry(0.181, Math.round(seg.radial / 2), 16, 0, Math.PI * 2, 0, Math.PI / 2)
     const cupGeo = new THREE.LatheGeometry(cupProfilePoints(seg.spline), seg.lathe)
