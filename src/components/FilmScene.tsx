@@ -312,6 +312,24 @@ export function FilmScene({
     const bottleQuat = new THREE.Quaternion()
     const spinEuler = new THREE.Euler(0, 0, 0)
 
+    // The subject itself: every pose the bottle, cap and cup take, so a narrow
+    // screen can centre and fit the real render instead of a guessed width.
+    const subjectBox = new THREE.Box3()
+    const measureSubject = () => {
+      subjectBox.makeEmpty()
+      for (const posed of [false, true]) {
+        bottleRoot.position.copy(posed ? POUR_POS : REST_POS)
+        bottleRoot.rotation.z = posed ? -POUR_TILT : 0
+        bottleRoot.updateMatrixWorld(true)
+        subjectBox.expandByObject(bottleRoot)
+        subjectBox.expandByObject(capGroup)
+        subjectBox.expandByObject(cup)
+      }
+    }
+    measureSubject()
+    const subjectSize = subjectBox.getSize(new THREE.Vector3())
+    const subjectCenter = subjectBox.getCenter(new THREE.Vector3())
+
     let baseDistance = 4.9
     // The stage is the whole viewport now, with copy over the bottom edge, so
     // the framing lifts the bottle slightly above centre. On wide screens the
@@ -407,6 +425,13 @@ export function FilmScene({
 
       // Camera: drifts from the upright bottle to the pour, orbiting as it goes.
       camTarget.lerpVectors(TARGET_START, TARGET_END, ramp(frame, 30, 70))
+      // Narrow screens have no copy column beside the render, so the subject
+      // sits dead centre instead of being pushed off to one side: the bottle
+      // first, then the whole pour as the bottle tips over the cup.
+      if (camera.aspect <= 1.15) {
+        camTarget.x = THREE.MathUtils.lerp(REST_POS.x, subjectCenter.x, tipping)
+        camTarget.y = subjectCenter.y
+      }
       const azimuth = -0.34 + p * 0.78
       const elevation = 0.1 + p * 0.32
       // Wide screens close in as the pour starts, so the film fills the stage
@@ -471,9 +496,14 @@ export function FilmScene({
       const aspect = w / h
       camera.aspect = aspect
       camera.updateProjectionMatrix()
+      const halfTan = Math.tan((camera.fov * Math.PI) / 360)
+      const fitHeight = subjectSize.y / (2 * halfTan)
+      const fitWidth = subjectSize.x / (2 * halfTan * aspect)
+      // Portrait and square stages fit the whole subject with a small margin,
+      // so the cup never runs off the edge.
       baseDistance =
-        aspect <= 0.95
-          ? 4.4 / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect)
+        aspect <= 1.15
+          ? Math.max(fitHeight, fitWidth) * 1.3
           : aspect > 2.05
             ? 6.6
             : aspect > 1.5

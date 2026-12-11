@@ -29,20 +29,16 @@ export function Hero() {
             {/* Giant editorial wordmark */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-[18%] flex justify-center sm:top-[20%]"
+              className="pointer-events-none absolute inset-x-0 top-[13%] flex justify-center sm:top-[15%]"
             >
               <span
-                className="select-none whitespace-nowrap leading-none tracking-[-0.03em] text-transparent"
+                className="select-none whitespace-nowrap leading-none tracking-[-0.03em]"
                 style={{
                   fontFamily: "'Instrument Serif', Georgia, serif",
-                  fontSize: 'clamp(5.5rem, 21vw, 19rem)',
+                  fontSize: 'clamp(7rem, 30vw, 24rem)',
                   fontWeight: 400,
-                  WebkitTextStroke: '0.5px rgba(168,88,48,0.12)',
-                  background:
-                    'linear-gradient(180deg, rgba(168,88,48,0.24) 0%, rgba(168,88,48,0.09) 60%, rgba(168,88,48,0.015) 100%)',
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  color: 'transparent',
+                  WebkitTextStroke: '1px rgba(150,74,38,0.34)',
+                  color: 'rgba(168,88,48,0.13)',
                 }}
               >
                 Tamra
