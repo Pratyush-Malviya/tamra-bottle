@@ -40,6 +40,91 @@ export const finishes: { id: Finish; label: string; swatch: string; note: string
   },
 ]
 
+export type CapType = 'threaded' | 'cork'
+
+/**
+ * A bottle is data, not a 3D file: its silhouette is a list of [radius, height]
+ * pairs that gets revolved into metal. New shapes need no new geometry code.
+ */
+export type Product = {
+  id: string
+  name: string
+  family: 'flask' | 'pocket'
+  capacityMl: number
+  price: number
+  note: string
+  silhouette: [number, number][]
+  neckRadius: number
+  cap: CapType
+  finishes: Finish[]
+}
+
+// Scene units: one unit is about half a metre, so the flask reads at 750 ml.
+export const products: Product[] = [
+  {
+    id: 'flask-750',
+    name: 'The Flask',
+    family: 'flask',
+    capacityMl: 750,
+    price: 68,
+    note: 'The original. Straight walls, rolled lip, threaded cap.',
+    silhouette: [
+      [0.002, 0],
+      [0.28, 0],
+      [0.395, 0.014],
+      [0.432, 0.075],
+      [0.435, 0.17],
+      [0.435, 0.94],
+      [0.422, 1.09],
+      [0.365, 1.22],
+      [0.278, 1.325],
+      [0.202, 1.4],
+      [0.176, 1.455],
+      [0.176, 1.55],
+      [0.198, 1.565],
+    ],
+    neckRadius: 0.176,
+    cap: 'threaded',
+    finishes: ['polished', 'brushed', 'aged'],
+  },
+  {
+    id: 'pocket-500',
+    name: 'The Pocket',
+    family: 'pocket',
+    capacityMl: 500,
+    price: 52,
+    note: 'Shorter and slimmer, with a soft shoulder and a cork seal.',
+    silhouette: [
+      [0.002, 0],
+      [0.22, 0],
+      [0.3, 0.012],
+      [0.335, 0.07],
+      [0.338, 0.16],
+      [0.338, 0.72],
+      [0.322, 0.86],
+      [0.272, 0.97],
+      [0.212, 1.045],
+      [0.168, 1.1],
+      [0.152, 1.15],
+      [0.152, 1.22],
+      [0.172, 1.235],
+    ],
+    neckRadius: 0.152,
+    cap: 'cork',
+    finishes: ['polished', 'brushed', 'aged'],
+  },
+]
+
+export const range = {
+  eyebrow: 'The range',
+  title: 'Two shapes, one process',
+  description:
+    'Every bottle is drawn as a silhouette and spun from one sheet of copper. The same three finishes fit any shape.',
+  finishLabel: 'Finish',
+  dragHint: 'Drag to turn',
+  scaleNote: 'Each bottle drawn to its own size',
+}
+
 export const parts = {
   eyebrow: 'One bottle, two parts.',
   title: 'One bottle, two parts.',

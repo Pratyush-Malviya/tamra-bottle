@@ -100,7 +100,7 @@ export function wordmarkTexture() {
  * negative-fill bands and warm softbox strips so metallic copper reads rich
  * and lustrous rather than washed out.
  */
-function createStudioEnvMap(): THREE.CanvasTexture | null {
+export function studioEnvMap(): THREE.CanvasTexture | null {
   const width = 512
   const height = 256
   const canvas = document.createElement('canvas')
@@ -179,7 +179,7 @@ export function acquireSharedAssets() {
     const cupGeo = new THREE.LatheGeometry(cupProfilePoints(seg.spline), seg.lathe)
     cupGeo.computeVertexNormals()
     const wordmark = wordmarkTexture()
-    const envMap = createStudioEnvMap()
+    const envMap = studioEnvMap()
     sharedPool = { bodyGeo, collarGeo, engraveGeo, capGeo, capTopGeo, cupGeo, wordmark, envMap }
   }
   sharedRefs += 1

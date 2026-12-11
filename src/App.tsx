@@ -7,6 +7,7 @@ import { Open } from './sections/Open'
 import { Parts } from './sections/Parts'
 import { Patina } from './sections/Patina'
 import { Pour } from './sections/Pour'
+import { Range } from './sections/Range'
 import { Sequence } from './sections/Sequence'
 import { Specs } from './sections/Specs'
 import { Why } from './sections/Why'
@@ -18,6 +19,7 @@ export function App() {
       <main id="top">
         <Hero />
         <Parts />
+        <Range />
         <Sequence />
         <Craft />
         <Pour />
