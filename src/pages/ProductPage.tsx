@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Container } from '../components/Container'
 import { ProductScene } from '../components/ProductScene'
 import type { Finish } from '../content'
-import { finishes, productCare, products, shop } from '../content'
+import { finishes, productCare, shop } from '../content'
+import { fetchProduct, useProducts, type StoredProduct } from '../lib/products'
 import { cx } from '../lib/cx'
 import { Link } from '../lib/router'
 
@@ -36,15 +37,43 @@ function FinishPicker({ productFinishes, finish, onChange }: { productFinishes: 
 }
 
 export function ProductPage({ slug }: { slug: string }) {
-  const product = products.find((entry) => entry.slug === slug)
-  const [finish, setFinish] = useState<Finish>(product?.finishes[0] ?? 'polished')
+  const [product, setProduct] = useState<StoredProduct | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [finish, setFinish] = useState<Finish>('polished')
   const [added, setAdded] = useState(false)
+  const { products: allProducts } = useProducts()
 
-  // A new bottle gets a fresh finish, so the paper default never carries over.
   useEffect(() => {
-    setFinish(product?.finishes[0] ?? 'polished')
-    setAdded(false)
-  }, [product?.id])
+    let cancelled = false
+    setLoading(true)
+    fetchProduct(slug)
+      .then((p) => {
+        if (cancelled) return
+        setProduct(p)
+        setFinish(p?.finishes[0] ?? 'polished')
+        setAdded(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProduct(null)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [slug])
+
+  if (loading) {
+    return (
+      <section className="bg-bg pb-24 pt-32">
+        <Container>
+          <p className="text-[14px] text-muted">Loading…</p>
+        </Container>
+      </section>
+    )
+  }
 
   if (!product) {
     return (
@@ -66,7 +95,7 @@ export function ProductPage({ slug }: { slug: string }) {
     )
   }
 
-  const others = products.filter((entry) => entry.id !== product.id)
+  const others = allProducts.filter((entry) => entry.id !== product.id)
 
   return (
     <>

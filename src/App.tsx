@@ -10,6 +10,7 @@ import { Range } from './sections/Range'
 import { Sequence } from './sections/Sequence'
 import { Specs } from './sections/Specs'
 import { Why } from './sections/Why'
+import { Admin } from './pages/Admin'
 import { ProductPage } from './pages/ProductPage'
 import { Shop } from './pages/Shop'
 import { usePath } from './lib/router'
@@ -35,12 +36,15 @@ function Landing() {
 export function App() {
   const path = usePath()
   const product = path.match(/^\/shop\/([^/]+)$/)
+  const isAdmin = path === '/admin' || path === '/admin/login'
 
   return (
     <>
-      <Nav />
+      {!isAdmin ? <Nav /> : null}
       <main id="top">
-        {path === '/shop' ? (
+        {isAdmin ? (
+          <Admin />
+        ) : path === '/shop' ? (
           <Shop />
         ) : product ? (
           <ProductPage slug={decodeURIComponent(product[1])} />
@@ -48,7 +52,7 @@ export function App() {
           <Landing />
         )}
       </main>
-      <Footer />
+      {!isAdmin ? <Footer /> : null}
     </>
   )
 }

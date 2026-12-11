@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Container } from '../components/Container'
 import { ProductScene } from '../components/ProductScene'
 import { Reveal } from '../components/Reveal'
-import type { Finish, Product } from '../content'
-import { finishes, products, shop } from '../content'
+import type { Finish } from '../content'
+import { finishes, shop } from '../content'
+import { useProducts, type StoredProduct } from '../lib/products'
 import { cx } from '../lib/cx'
 import { Link } from '../lib/router'
 
@@ -32,7 +33,7 @@ function useNearViewport<T extends HTMLElement>() {
   return { ref, near }
 }
 
-function ShopCard({ product, finish }: { product: Product; finish: Finish }) {
+function ShopCard({ product, finish }: { product: StoredProduct; finish: Finish }) {
   const { ref, near } = useNearViewport<HTMLDivElement>()
 
   return (
@@ -69,6 +70,7 @@ function ShopCard({ product, finish }: { product: Product; finish: Finish }) {
 
 export function Shop() {
   const [finish, setFinish] = useState<Finish>('polished')
+  const { products } = useProducts()
 
   return (
     <section className="bg-bg pb-20 pt-28 sm:pb-28 sm:pt-32">

@@ -62,6 +62,7 @@ export type Product = {
   neckRadius: number
   cap: CapType
   finishes: Finish[]
+  stock?: Partial<Record<Finish, number>>
   highlights: string[]
   specs: { label: string; value: string }[]
 }
