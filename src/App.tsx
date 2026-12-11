@@ -1,7 +1,6 @@
 import { Buy } from './sections/Buy'
 import { Craft } from './sections/Craft'
 import { Footer } from './sections/Footer'
-import { Hero } from './sections/Hero'
 import { Nav } from './sections/Nav'
 import { Open } from './sections/Open'
 import { Parts } from './sections/Parts'
@@ -17,10 +16,10 @@ export function App() {
     <>
       <Nav />
       <main id="top">
-        <Hero />
+        {/* The film starts at the very top: the hero is its first chapter. */}
+        <Sequence />
         <Parts />
         <Range />
-        <Sequence />
         <Craft />
         <Pour />
         <Patina />

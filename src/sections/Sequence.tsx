@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react'
 
+import { Button } from '../components/Button'
 import { Container } from '../components/Container'
-import { sequence } from '../content'
+import { hero, sequence } from '../content'
 import { cx } from '../lib/cx'
 
 const loadFilmScene = () => import('../components/FilmScene')
@@ -42,6 +43,8 @@ export function Sequence() {
   const stageRef = useRef<HTMLDivElement>(null)
   const [mountScene, setMountScene] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
+  // The hero is chapter one of the same film; the bottle never cuts away.
+  const [inHero, setInHero] = useState(true)
 
   const gaugeFillRef = useRef<HTMLDivElement>(null)
   const gaugeDotRef = useRef<HTMLDivElement>(null)
@@ -99,6 +102,9 @@ export function Sequence() {
 
     const nextStep = sequence.steps.reduce((acc, entry, i) => (frame >= entry.at ? i : acc), 0)
     setStepIndex((prev) => (prev === nextStep ? prev : nextStep))
+
+    const heroNow = progress < 0.12
+    setInHero((prev) => (prev === heroNow ? prev : heroNow))
   }
 
   // One damped loop drives the whole parallax stack. CSS does the transforms,
@@ -172,8 +178,8 @@ export function Sequence() {
   }, [])
 
   return (
-    <section id="sequence" className="relative border-t border-line">
-      <div ref={trackRef} className="relative h-[340svh] sm:h-[420svh]">
+    <section id="bottle" className="relative">
+      <div ref={trackRef} className="relative h-[560svh] sm:h-[680svh]">
         <div
           ref={stageRef}
           style={STAGE_VARS}
@@ -277,9 +283,14 @@ export function Sequence() {
 
           {/* depth 5 — the film itself (mounted as the section approaches view). */}
           {mountScene ? (
-            <Suspense fallback={null}>
-              <FilmScene trackRef={trackRef} onProgress={handleProgress} className="absolute inset-0 h-full w-full" />
-            </Suspense>
+            <div
+              className="absolute inset-0 transition-transform duration-700 ease-out"
+              style={{ transform: inHero ? 'translateY(-21%) scale(0.8)' : 'translateY(0) scale(1)' }}
+            >
+              <Suspense fallback={null}>
+                <FilmScene trackRef={trackRef} onProgress={handleProgress} className="absolute inset-0 h-full w-full" />
+              </Suspense>
+            </div>
           ) : null}
 
           {/* depth 6 — motes, each on its own plane. */}
@@ -325,14 +336,23 @@ export function Sequence() {
           />
 
           {/* Scrims, so the copy and the readout stay legible over the render. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.92),rgba(255,255,255,0.55)_45%,transparent)]" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[linear-gradient(to_top,rgba(255,255,255,0.96),rgba(255,255,255,0.6)_48%,transparent)]" />
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.92),rgba(255,255,255,0.55)_45%,transparent)] transition-opacity duration-500"
+            style={{ opacity: inHero ? 0 : 1 }}
+          />
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[linear-gradient(to_top,rgba(255,255,255,0.96),rgba(255,255,255,0.6)_48%,transparent)] transition-opacity duration-500"
+            style={{ opacity: inHero ? 0 : 1 }}
+          />
 
           {/* Side columns. On a wide screen the margins carry the chapter list
               and a vertical frame gauge, so the stage has no empty edges. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-[max(1.25rem,5.5%)] top-1/2 hidden -translate-y-1/2 lg:block"
+            className={cx(
+              'pointer-events-none absolute left-[max(1.25rem,5.5%)] top-1/2 hidden -translate-y-1/2 transition-opacity duration-500 lg:block',
+              inHero ? 'opacity-0' : 'opacity-100',
+            )}
             style={{ transform: 'translate3d(calc(var(--mx) * -12px), calc(-50% + var(--p) * -18px), 0)' }}
           >
             <p className="mb-5 text-[9px] uppercase tracking-[0.34em] text-faint/70">Chapters</p>
@@ -372,7 +392,10 @@ export function Sequence() {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-[max(1.25rem,5.5%)] top-[max(5rem,7%)] hidden flex-col items-center gap-4 lg:flex"
+            className={cx(
+              'pointer-events-none absolute right-[max(1.25rem,5.5%)] top-[max(5rem,7%)] hidden flex-col items-center gap-4 transition-opacity duration-500 lg:flex',
+              inHero ? 'opacity-0' : 'opacity-100',
+            )}
             style={{ transform: 'translate3d(calc(var(--mx) * 12px), calc(var(--p) * -18px), 0)' }}
           >
             <span
@@ -400,7 +423,10 @@ export function Sequence() {
             </span>
           </div>
 
-          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+          <div
+            className="pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-500"
+            style={{ opacity: inHero ? 0 : 1 }}
+          >
             <Container className="flex items-start justify-between gap-6 pt-20 sm:pt-24">
               <div
                 className="relative z-10"
@@ -499,6 +525,37 @@ export function Sequence() {
                   <p className="max-w-[15ch] text-[11px] leading-relaxed text-faint">{sequence.hint}</p>
                 </div>
               </div>
+            </Container>
+          </div>
+
+          {/* Chapter one: the hero copy, over the same bottle that goes on to
+              unseal and pour. Scrolling hands the stage to the chapters. */}
+          <div
+            className="absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-500"
+            style={{ opacity: inHero ? 1 : 0, pointerEvents: inHero ? 'auto' : 'none' }}
+            aria-hidden={!inHero}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] bg-[linear-gradient(to_top,rgba(255,255,255,0.99),rgba(255,255,255,0.94)_40%,rgba(255,255,255,0.45)_72%,transparent)]"
+            />
+            <Container className="relative pb-12 sm:pb-16">
+              <p className="text-[12px] uppercase tracking-[0.06em] text-muted">{hero.eyebrow}</p>
+              <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.1rem,5.2vw,4.2rem)] leading-[0.95] tracking-[-0.02em] text-primary">
+                {hero.title[0]} <span className="text-muted">{hero.title[1]}</span>
+              </h1>
+              <p className="mt-4 max-w-[46ch] text-balance text-[15px] leading-relaxed text-muted sm:text-[16px]">
+                {hero.description}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Button href={hero.primary.href} size="lg">
+                  {hero.primary.label}
+                </Button>
+                <Button href={hero.secondary.href} variant="secondary" size="lg">
+                  {hero.secondary.label}
+                </Button>
+              </div>
+              <p className="mt-3 text-[12px] text-muted">{hero.footnote}</p>
             </Container>
           </div>
         </div>
