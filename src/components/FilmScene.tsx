@@ -330,6 +330,15 @@ export function FilmScene({
     const subjectSize = subjectBox.getSize(new THREE.Vector3())
     const subjectCenter = subjectBox.getCenter(new THREE.Vector3())
 
+    // The upright bottle on its own, so the hero can centre it vertically in
+    // the stage whatever the screen shape, instead of guessing a lift.
+    const restBox = new THREE.Box3()
+    bottleRoot.position.copy(REST_POS)
+    bottleRoot.rotation.z = 0
+    bottleRoot.updateMatrixWorld(true)
+    restBox.setFromObject(bottleRoot)
+    const restCenter = restBox.getCenter(new THREE.Vector3())
+
     let baseDistance = 4.9
     // The stage is the whole viewport now, with copy over the bottom edge, so
     // the framing lifts the bottle slightly above centre. On wide screens the
@@ -446,9 +455,18 @@ export function FilmScene({
       // and the stream, cup and arc all read at full size.
       const zoom = wide ? 1.04 - 0.1 * ramp(frame, 26, 62) : 1.04 - 0.04 * Math.sin(p * Math.PI)
       // In the hero the lens is closer, so the same bottle reads much larger.
-      const radius = baseDistance * zoom * (wide ? 1 - 0.3 * hero : 1 - 0.1 * hero)
+      // The pull-back stops short of filling the stage, so the neck and the
+      // base keep a margin instead of running off the top edge.
+      const radius = baseDistance * zoom * (wide ? 1 - 0.18 * hero : 1 - 0.1 * hero)
       camTarget.y -= focalLift
-      if (wide) camTarget.y -= 0.22 * hero
+      // Centre the look-at on the upright bottle, so it sits on the middle line
+      // of the right column rather than riding high. The lens sits above the
+      // subject and looks down, so the projected centre lands a touch high; a
+      // small drop measured in frame heights puts it back on the line.
+      if (wide) {
+        const heroCentreY = restCenter.y + radius * 0.017
+        camTarget.y = THREE.MathUtils.lerp(camTarget.y, heroCentreY, hero)
+      }
       // Bias along the camera's own right axis, so the subject keeps its place
       // in the layout as the camera orbits. The hero adds a stronger push to
       // the right, clear of the copy column.
