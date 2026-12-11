@@ -359,13 +359,88 @@ export function FilmScene({
     const applyFrame = (frame: number) => {
       const p = frame / (FRAME_COUNT - 1)
 
-      // The bottle turns through the whole sequence.
-      bottle.rotation.y = 0.45 + p * 2.4
-
       // Frames 40–68: it lifts and tips past horizontal to pour.
       const tipping = ramp(frame, 40, 68)
       bottleRoot.position.lerpVectors(REST_POS, POUR_POS, tipping)
       bottleRoot.rotation.z = -tipping * POUR_TILT
+      bottleRoot.updateMatrixWorld(true)
+
+      // --- camera -----------------------------------------------------------
+      // The camera is placed before the bottle turns, so the hero can aim the
+      // engraved wordmark at the lens instead of guessing a fixed angle.
+      // Camera: drifts from the upright bottle to the pour, orbiting as it goes.
+      camTarget.lerpVectors(TARGET_START, TARGET_END, ramp(frame, 30, 70))
+      // Narrow screens have no copy column beside the render, so the subject
+      // sits dead centre instead of being pushed off to one side: the bottle
+      // first, then the whole pour as the bottle tips over the cup.
+      if (camera.aspect <= 1.15) {
+        camTarget.x = THREE.MathUtils.lerp(REST_POS.x, subjectCenter.x, tipping)
+        camTarget.y = subjectCenter.y
+      }
+      const azimuth = -0.34 + p * 0.78
+      const elevation = 0.1 + p * 0.32
+
+      // Chapter one: the bottle sits large and to the right of the hero copy,
+      // then eases back to the centre as the chapters begin. The weight falls
+      // from 1 to 0 over frames 1–18, while the film is still sealed, so the
+      // pull to the middle reads as one continuous camera move.
+      const wide = camera.aspect > 1.15
+      const hero = 1 - smooth(clamp01((p - 0.008) / 0.144))
+
+      // Wide screens close in as the pour starts, so the film fills the stage
+      // and the stream, cup and arc all read at full size.
+      const zoom = wide ? 1.04 - 0.1 * ramp(frame, 26, 62) : 1.04 - 0.04 * Math.sin(p * Math.PI)
+      // In the hero the lens is closer, so the same bottle reads much larger.
+      // The pull-back stops short of filling the stage, so the neck and the
+      // base keep a margin instead of running off the top edge.
+      const radius = baseDistance * zoom * (wide ? 1 - 0.18 * hero : 1 - 0.1 * hero)
+      camTarget.y -= focalLift
+      // Centre the look-at on the upright bottle, so it sits on the middle line
+      // of the right column rather than riding high. The lens sits above the
+      // subject and looks down, so the projected centre lands a touch high; a
+      // small drop measured in frame heights puts it back on the line.
+      if (wide) {
+        const heroCentreY = restCenter.y + radius * 0.017
+        camTarget.y = THREE.MathUtils.lerp(camTarget.y, heroCentreY, hero)
+      }
+      // Bias along the camera's own right axis, so the subject keeps its place
+      // in the layout as the camera orbits. The hero adds a stronger push to
+      // the right, clear of the copy column.
+      const bias = lateralBias + (wide ? 0.95 * hero : 0)
+      camTarget.x -= bias * Math.cos(azimuth)
+      camTarget.z += bias * Math.sin(azimuth)
+      camera.position.set(
+        camTarget.x + radius * Math.cos(elevation) * Math.sin(azimuth),
+        camTarget.y + radius * Math.sin(elevation),
+        camTarget.z + radius * Math.cos(elevation) * Math.cos(azimuth),
+      )
+      camera.lookAt(camTarget)
+
+      // Slide the camera with the pointer; the target follows at a third of the
+      // distance, so the composition drifts just enough to read as depth.
+      camera.updateMatrixWorld()
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0)
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1)
+      camShift
+        .copy(camRight)
+        .multiplyScalar(pointer.x * 0.36)
+        .addScaledVector(camUp, -pointer.y * 0.24)
+      camera.position.add(camShift)
+      camTarget.addScaledVector(camShift, 0.34)
+      camera.lookAt(camTarget)
+
+      // The bottle turns through the whole sequence. In chapter one it turns
+      // its face to the lens, so the wordmark reads straight on and clearly
+      // before the film starts, then the slow spin takes over.
+      const spin = 0.45 + p * 2.4
+      const facing = Math.atan2(
+        camera.position.x - bottleRoot.position.x,
+        camera.position.z - bottleRoot.position.z,
+      )
+      // Pick the turn nearest the facing angle, so the blend never unwinds a
+      // whole circle on the way in.
+      const spinNearest = spin + Math.round((facing - spin) / (Math.PI * 2)) * Math.PI * 2
+      bottle.rotation.y = THREE.MathUtils.lerp(spinNearest, facing, hero)
       bottleRoot.updateMatrixWorld(true)
 
       // Frames 20–34: the cap unscrews and lifts. 32–52: it is set aside.
@@ -431,67 +506,6 @@ export function FilmScene({
         ripple.scale.setScalar((0.75 + cycle * 1.7) * wet)
         rippleMaterial.opacity = 0.42 * (1 - cycle) * wet
       }
-
-      // Camera: drifts from the upright bottle to the pour, orbiting as it goes.
-      camTarget.lerpVectors(TARGET_START, TARGET_END, ramp(frame, 30, 70))
-      // Narrow screens have no copy column beside the render, so the subject
-      // sits dead centre instead of being pushed off to one side: the bottle
-      // first, then the whole pour as the bottle tips over the cup.
-      if (camera.aspect <= 1.15) {
-        camTarget.x = THREE.MathUtils.lerp(REST_POS.x, subjectCenter.x, tipping)
-        camTarget.y = subjectCenter.y
-      }
-      const azimuth = -0.34 + p * 0.78
-      const elevation = 0.1 + p * 0.32
-
-      // Chapter one: the bottle sits large and to the right of the hero copy,
-      // then eases back to the centre as the chapters begin. The weight falls
-      // from 1 to 0 over frames 1–18, while the film is still sealed, so the
-      // pull to the middle reads as one continuous camera move.
-      const wide = camera.aspect > 1.15
-      const hero = 1 - smooth(clamp01((p - 0.008) / 0.144))
-
-      // Wide screens close in as the pour starts, so the film fills the stage
-      // and the stream, cup and arc all read at full size.
-      const zoom = wide ? 1.04 - 0.1 * ramp(frame, 26, 62) : 1.04 - 0.04 * Math.sin(p * Math.PI)
-      // In the hero the lens is closer, so the same bottle reads much larger.
-      // The pull-back stops short of filling the stage, so the neck and the
-      // base keep a margin instead of running off the top edge.
-      const radius = baseDistance * zoom * (wide ? 1 - 0.18 * hero : 1 - 0.1 * hero)
-      camTarget.y -= focalLift
-      // Centre the look-at on the upright bottle, so it sits on the middle line
-      // of the right column rather than riding high. The lens sits above the
-      // subject and looks down, so the projected centre lands a touch high; a
-      // small drop measured in frame heights puts it back on the line.
-      if (wide) {
-        const heroCentreY = restCenter.y + radius * 0.017
-        camTarget.y = THREE.MathUtils.lerp(camTarget.y, heroCentreY, hero)
-      }
-      // Bias along the camera's own right axis, so the subject keeps its place
-      // in the layout as the camera orbits. The hero adds a stronger push to
-      // the right, clear of the copy column.
-      const bias = lateralBias + (wide ? 0.95 * hero : 0)
-      camTarget.x -= bias * Math.cos(azimuth)
-      camTarget.z += bias * Math.sin(azimuth)
-      camera.position.set(
-        camTarget.x + radius * Math.cos(elevation) * Math.sin(azimuth),
-        camTarget.y + radius * Math.sin(elevation),
-        camTarget.z + radius * Math.cos(elevation) * Math.cos(azimuth),
-      )
-      camera.lookAt(camTarget)
-
-      // Slide the camera with the pointer; the target follows at a third of the
-      // distance, so the composition drifts just enough to read as depth.
-      camera.updateMatrixWorld()
-      camRight.setFromMatrixColumn(camera.matrixWorld, 0)
-      camUp.setFromMatrixColumn(camera.matrixWorld, 1)
-      camShift
-        .copy(camRight)
-        .multiplyScalar(pointer.x * 0.36)
-        .addScaledVector(camUp, -pointer.y * 0.24)
-      camera.position.add(camShift)
-      camTarget.addScaledVector(camShift, 0.34)
-      camera.lookAt(camTarget)
 
       // Dust turns with the scroll and leans with the pointer.
       dust.rotation.y = p * 0.62 + pointer.x * 0.14

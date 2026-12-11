@@ -77,10 +77,10 @@ function getWordmarkCanvas() {
   ctx.fillStyle = '#ffffff'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = '400 220px "Instrument Serif", Georgia, serif'
-  ctx.fillText('TAMRA', 1024, 455)
-  ctx.font = '600 52px "Google Sans", Arial, sans-serif'
-  ctx.fillText('J A I P U R   ·   7 5 0   M L', 1024, 615)
+  ctx.font = '400 280px "Instrument Serif", Georgia, serif'
+  ctx.fillText('TAMRA', 1024, 450)
+  ctx.font = '600 64px "Google Sans", Arial, sans-serif'
+  ctx.fillText('J A I P U R   ·   7 5 0   M L', 1024, 632)
   cachedWordmarkCanvas = canvas
   return canvas
 }
