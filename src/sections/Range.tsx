@@ -6,6 +6,7 @@ import { Reveal } from '../components/Reveal'
 import type { Finish } from '../content'
 import { finishes, products, range } from '../content'
 import { cx } from '../lib/cx'
+import { Link } from '../lib/router'
 
 // Mount a WebGL canvas only when the card is close to the viewport, so the
 // hero keeps the first frame to itself.
@@ -100,7 +101,16 @@ export function Range() {
           ))}
         </div>
 
-        <p className="mt-4 text-[12px] text-muted">{range.scaleNote}</p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[12px] text-muted">{range.scaleNote}</p>
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-primary transition-colors hover:text-accent"
+          >
+            {range.allLink}
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       </Container>
     </section>
   )

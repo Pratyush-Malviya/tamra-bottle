@@ -10,23 +10,43 @@ import { Range } from './sections/Range'
 import { Sequence } from './sections/Sequence'
 import { Specs } from './sections/Specs'
 import { Why } from './sections/Why'
+import { ProductPage } from './pages/ProductPage'
+import { Shop } from './pages/Shop'
+import { usePath } from './lib/router'
+
+function Landing() {
+  return (
+    <>
+      {/* The film starts at the very top: the hero is its first chapter. */}
+      <Sequence />
+      <Parts />
+      <Range />
+      <Craft />
+      <Pour />
+      <Patina />
+      <Open />
+      <Why />
+      <Specs />
+      <Buy />
+    </>
+  )
+}
 
 export function App() {
+  const path = usePath()
+  const product = path.match(/^\/shop\/([^/]+)$/)
+
   return (
     <>
       <Nav />
       <main id="top">
-        {/* The film starts at the very top: the hero is its first chapter. */}
-        <Sequence />
-        <Parts />
-        <Range />
-        <Craft />
-        <Pour />
-        <Patina />
-        <Open />
-        <Why />
-        <Specs />
-        <Buy />
+        {path === '/shop' ? (
+          <Shop />
+        ) : product ? (
+          <ProductPage slug={decodeURIComponent(product[1])} />
+        ) : (
+          <Landing />
+        )}
       </main>
       <Footer />
     </>

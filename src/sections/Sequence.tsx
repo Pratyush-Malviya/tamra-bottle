@@ -284,8 +284,12 @@ export function Sequence() {
           {/* depth 5 — the film itself (mounted as the section approaches view). */}
           {mountScene ? (
             <div
-              className="absolute inset-0 transition-transform duration-700 ease-out"
-              style={{ transform: inHero ? 'translateY(-21%) scale(0.8)' : 'translateY(0) scale(1)' }}
+              className={cx(
+                'absolute inset-0 transition-transform duration-700 ease-out',
+                // The camera frames chapter one large and to the right; on a
+                // narrow screen the render only lifts, to clear the copy.
+                inHero ? '-translate-y-[13%] lg:translate-y-0' : 'translate-y-0',
+              )}
             >
               <Suspense fallback={null}>
                 <FilmScene trackRef={trackRef} onProgress={handleProgress} className="absolute inset-0 h-full w-full" />
@@ -332,7 +336,7 @@ export function Sequence() {
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_38%,rgba(0,0,0,0.08)_78%,rgba(255,255,255,0.92)_100%)]"
-            style={{ opacity: 'calc(0.6 + var(--p) * 0.4)' }}
+            style={{ opacity: 'calc(0.32 + var(--p) * 0.68)' }}
           />
 
           {/* Scrims, so the copy and the readout stay legible over the render. */}
@@ -350,7 +354,7 @@ export function Sequence() {
           <div
             aria-hidden="true"
             className={cx(
-              'pointer-events-none absolute left-[max(1.25rem,5.5%)] top-1/2 hidden -translate-y-1/2 transition-opacity duration-500 lg:block',
+              'pointer-events-none absolute left-[max(1.25rem,5.5%)] top-[57%] hidden -translate-y-1/2 transition-opacity duration-500 lg:block',
               inHero ? 'opacity-0' : 'opacity-100',
             )}
             style={{ transform: 'translate3d(calc(var(--mx) * -12px), calc(-50% + var(--p) * -18px), 0)' }}
@@ -537,25 +541,31 @@ export function Sequence() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] bg-[linear-gradient(to_top,rgba(255,255,255,0.99),rgba(255,255,255,0.94)_40%,rgba(255,255,255,0.45)_72%,transparent)]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[54%] bg-[linear-gradient(to_top,rgba(255,255,255,0.99),rgba(255,255,255,0.94)_40%,rgba(255,255,255,0.45)_72%,transparent)] lg:hidden"
             />
-            <Container className="relative pb-12 sm:pb-16">
-              <p className="text-[12px] uppercase tracking-[0.06em] text-muted">{hero.eyebrow}</p>
-              <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.1rem,5.2vw,4.2rem)] leading-[0.95] tracking-[-0.02em] text-primary">
-                {hero.title[0]} <span className="text-muted">{hero.title[1]}</span>
-              </h1>
-              <p className="mt-4 max-w-[46ch] text-balance text-[15px] leading-relaxed text-muted sm:text-[16px]">
-                {hero.description}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button href={hero.primary.href} size="lg">
-                  {hero.primary.label}
-                </Button>
-                <Button href={hero.secondary.href} variant="secondary" size="lg">
-                  {hero.secondary.label}
-                </Button>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 hidden w-[64%] bg-[linear-gradient(to_right,#fff_30%,rgba(255,255,255,0.94)_52%,rgba(255,255,255,0.35)_78%,transparent)] lg:block"
+            />
+            <Container className="relative pb-12 sm:pb-16 lg:pb-24">
+              <div className="lg:max-w-[48%]">
+                <p className="text-[12px] uppercase tracking-[0.06em] text-muted sm:text-[13px]">{hero.eyebrow}</p>
+                <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.3rem,5.6vw,5rem)] leading-[0.95] tracking-[-0.025em] text-primary">
+                  {hero.title[0]} <span className="text-muted">{hero.title[1]}</span>
+                </h1>
+                <p className="mt-5 max-w-[44ch] text-balance text-[16px] leading-relaxed text-muted sm:text-[17px]">
+                  {hero.description}
+                </p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <Button href={hero.primary.href} size="lg">
+                    {hero.primary.label}
+                  </Button>
+                  <Button href={hero.secondary.href} variant="secondary" size="lg">
+                    {hero.secondary.label}
+                  </Button>
+                </div>
+                <p className="mt-3 text-[12.5px] text-muted">{hero.footnote}</p>
               </div>
-              <p className="mt-3 text-[12px] text-muted">{hero.footnote}</p>
             </Container>
           </div>
         </div>

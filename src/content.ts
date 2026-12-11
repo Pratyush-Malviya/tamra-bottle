@@ -12,6 +12,7 @@ export const brand = {
 export const nav = {
   links: [
     { label: 'The bottle', href: '#bottle' },
+    { label: 'Shop', href: '/shop' },
     { label: 'Why copper', href: '#why' },
     { label: 'Craft', href: '#craft' },
     { label: 'Buy', href: '#buy' },
@@ -48,26 +49,54 @@ export type CapType = 'threaded' | 'cork'
  */
 export type Product = {
   id: string
+  /** Page address: /shop/<slug>. */
+  slug: string
   name: string
-  family: 'flask' | 'pocket'
+  family: 'flask' | 'pocket' | 'carafe'
   capacityMl: number
   price: number
   note: string
+  summary: string
+  story: string
   silhouette: [number, number][]
   neckRadius: number
   cap: CapType
   finishes: Finish[]
+  highlights: string[]
+  specs: { label: string; value: string }[]
 }
+
+export const productCare = [
+  'Rinse with lemon and salt to bring the shine back.',
+  'Keep it out of the dishwasher and the freezer.',
+  'The cap gasket is replaced free once a year.',
+]
 
 // Scene units: one unit is about half a metre, so the flask reads at 750 ml.
 export const products: Product[] = [
   {
     id: 'flask-750',
+    slug: 'flask-750',
     name: 'The Flask',
     family: 'flask',
     capacityMl: 750,
     price: 68,
     note: 'The original. Straight walls, rolled lip, threaded cap.',
+    summary: 'The original shape: straight walls, a rolled lip and a threaded copper cap.',
+    story:
+      'The first bottle we made, and still the one we make most. Straight walls keep it easy to hold and easy to clean. The neck is wide enough for a bottle brush, so the inside comes back to bright metal after a rinse.',
+    highlights: [
+      'Holds a full day of water at 750 ml',
+      'Fits a car cup holder and most bike cages',
+      'Threaded copper cap with one gasket',
+    ],
+    specs: [
+      { label: 'Capacity', value: '750 ml' },
+      { label: 'Height', value: '19 cm' },
+      { label: 'Weight, empty', value: '380 g' },
+      { label: 'Mouth', value: '42 mm' },
+      { label: 'Cap', value: 'Threaded copper' },
+    ],
     silhouette: [
       [0.002, 0],
       [0.28, 0],
@@ -89,11 +118,27 @@ export const products: Product[] = [
   },
   {
     id: 'pocket-500',
+    slug: 'pocket-500',
     name: 'The Pocket',
     family: 'pocket',
     capacityMl: 500,
     price: 52,
     note: 'Shorter and slimmer, with a soft shoulder and a cork seal.',
+    summary: 'Shorter and slimmer, with a soft shoulder and a cork seal.',
+    story:
+      'Made for a bag rather than a desk. The soft shoulder sits in the hand and the cork seal pushes in with a thumb, so there is no thread to cross in a hurry. It holds half a litre and weighs 300 g empty.',
+    highlights: [
+      'Half a litre, 300 g empty',
+      'Cork seal, no thread to cross',
+      'Slim enough for a coat pocket',
+    ],
+    specs: [
+      { label: 'Capacity', value: '500 ml' },
+      { label: 'Height', value: '14.6 cm' },
+      { label: 'Weight, empty', value: '300 g' },
+      { label: 'Mouth', value: '38 mm' },
+      { label: 'Cap', value: 'Cork seal' },
+    ],
     silhouette: [
       [0.002, 0],
       [0.22, 0],
@@ -113,6 +158,48 @@ export const products: Product[] = [
     cap: 'cork',
     finishes: ['polished', 'brushed', 'aged'],
   },
+  {
+    id: 'carafe-1000',
+    slug: 'carafe-1000',
+    name: 'The Carafe',
+    family: 'carafe',
+    capacityMl: 1000,
+    price: 86,
+    note: 'A litre at the table, with a tall neck that pours clean.',
+    summary: 'A litre at the table, with a tall neck that pours clean.',
+    story:
+      'Built for a table, not a bag. A litre of water, a wide base that will not tip and a tall neck that starts a stream on its own. It is the bottle most people keep filled on the counter.',
+    highlights: [
+      'A full litre, 470 g empty',
+      'Wide base, hard to knock over',
+      'Tall neck for a clean pour',
+    ],
+    specs: [
+      { label: 'Capacity', value: '1 L' },
+      { label: 'Height', value: '22.5 cm' },
+      { label: 'Weight, empty', value: '470 g' },
+      { label: 'Mouth', value: '46 mm' },
+      { label: 'Cap', value: 'Threaded copper' },
+    ],
+    silhouette: [
+      [0.002, 0],
+      [0.31, 0],
+      [0.44, 0.016],
+      [0.478, 0.085],
+      [0.48, 0.2],
+      [0.48, 0.98],
+      [0.466, 1.12],
+      [0.4, 1.27],
+      [0.3, 1.42],
+      [0.222, 1.56],
+      [0.194, 1.66],
+      [0.194, 1.76],
+      [0.216, 1.776],
+    ],
+    neckRadius: 0.194,
+    cap: 'threaded',
+    finishes: ['polished', 'brushed', 'aged'],
+  },
 ]
 
 export const range = {
@@ -123,6 +210,30 @@ export const range = {
   finishLabel: 'Finish',
   dragHint: 'Drag to turn',
   scaleNote: 'Each bottle drawn to its own size',
+  allLink: 'See all bottles',
+}
+
+export const shop = {
+  eyebrow: 'The shop',
+  title: 'Three bottles, one process',
+  description:
+    'Every bottle is drawn as a silhouette and spun from one sheet of copper. Pick a shape, then a finish. The same three finishes fit every bottle.',
+  finishLabel: 'Finish',
+  view: 'View bottle',
+  back: 'All bottles',
+  detail: {
+    finishLabel: 'Choose a finish',
+    highlightsLabel: 'What you get',
+    specsLabel: 'Details',
+    careLabel: 'Care',
+    addToBag: 'Add to bag',
+    added: 'Added to your bag. This is a demo storefront, so no checkout follows.',
+    ships: 'Ships in 3–5 days from Jaipur',
+    related: 'The other bottles',
+    missingTitle: 'That bottle is not in the shop',
+    missingBody: 'The address you opened does not match a bottle we make.',
+    missingCta: 'Back to the shop',
+  },
 }
 
 export const parts = {

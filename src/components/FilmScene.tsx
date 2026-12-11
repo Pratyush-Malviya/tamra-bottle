@@ -434,15 +434,27 @@ export function FilmScene({
       }
       const azimuth = -0.34 + p * 0.78
       const elevation = 0.1 + p * 0.32
+
+      // Chapter one: the bottle sits large and to the right of the hero copy,
+      // then eases back to the centre as the chapters begin. The weight falls
+      // from 1 to 0 over frames 1–18, while the film is still sealed, so the
+      // pull to the middle reads as one continuous camera move.
+      const wide = camera.aspect > 1.15
+      const hero = 1 - smooth(clamp01((p - 0.008) / 0.144))
+
       // Wide screens close in as the pour starts, so the film fills the stage
       // and the stream, cup and arc all read at full size.
-      const zoom = camera.aspect > 1.15 ? 1.04 - 0.1 * ramp(frame, 26, 62) : 1.04 - 0.04 * Math.sin(p * Math.PI)
-      const radius = baseDistance * zoom
+      const zoom = wide ? 1.04 - 0.1 * ramp(frame, 26, 62) : 1.04 - 0.04 * Math.sin(p * Math.PI)
+      // In the hero the lens is closer, so the same bottle reads much larger.
+      const radius = baseDistance * zoom * (wide ? 1 - 0.3 * hero : 1 - 0.1 * hero)
       camTarget.y -= focalLift
+      if (wide) camTarget.y -= 0.22 * hero
       // Bias along the camera's own right axis, so the subject keeps its place
-      // in the layout as the camera orbits.
-      camTarget.x -= lateralBias * Math.cos(azimuth)
-      camTarget.z += lateralBias * Math.sin(azimuth)
+      // in the layout as the camera orbits. The hero adds a stronger push to
+      // the right, clear of the copy column.
+      const bias = lateralBias + (wide ? 0.95 * hero : 0)
+      camTarget.x -= bias * Math.cos(azimuth)
+      camTarget.z += bias * Math.sin(azimuth)
       camera.position.set(
         camTarget.x + radius * Math.cos(elevation) * Math.sin(azimuth),
         camTarget.y + radius * Math.sin(elevation),
