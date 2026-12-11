@@ -120,6 +120,13 @@ export function ProductPage({ slug }: { slug: string }) {
               <div className="mt-5">
                 <FinishPicker productFinishes={product.finishes} finish={finish} onChange={setFinish} />
               </div>
+              {product.imageUrl ? (
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="mt-6 w-full rounded-card object-cover"
+                />
+              ) : null}
             </div>
 
             <div className="lg:pt-2">

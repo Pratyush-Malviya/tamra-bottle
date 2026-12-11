@@ -58,6 +58,8 @@ export type Product = {
   note: string
   summary: string
   story: string
+  /** Optional photo uploaded from the admin panel, served from R2. */
+  imageUrl?: string
   silhouette: [number, number][]
   neckRadius: number
   cap: CapType

@@ -25,6 +25,7 @@ import {
 type Env = {
   ASSETS: Fetcher
   DB: D1Database
+  IMAGES: R2Bucket
   ADMIN_PASSWORD?: string
 }
 
@@ -32,7 +33,10 @@ type SubscribeBody = { email?: unknown; finish?: unknown }
 
 const app = new Hono<{ Bindings: Env }>()
 
-app.use('/api/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'Request is too large.' }, 413) }))
+const smallBody = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'Request is too large.' }, 413) })
+
+// Uploads send a file, so they choose their own size limit in the route below.
+app.use('/api/*', (c, next) => (c.req.path === '/api/admin/uploads' ? next() : smallBody(c, next)))
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -86,6 +90,18 @@ app.get('/api/products/:slug', async (c) => {
   }
 })
 
+// Uploaded product images (public read, immutable keys).
+app.get('/api/images/:key{.+}', async (c) => {
+  if (!c.env.IMAGES) return c.json({ error: 'Image not found.' }, 404)
+  const object = await c.env.IMAGES.get(c.req.param('key'))
+  if (!object) return c.json({ error: 'Image not found.' }, 404)
+  const headers = new Headers()
+  object.writeHttpMetadata(headers)
+  headers.set('etag', object.httpEtag)
+  headers.set('cache-control', 'public, max-age=31536000, immutable')
+  return new Response(object.body, { headers })
+})
+
 // Admin login (no auth required).
 app.post('/api/admin/login', async (c) => {
   const body = await c.req.json<{ password?: unknown }>().catch(() => null)
@@ -117,6 +133,36 @@ app.post('/api/admin/logout', async (c) => {
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
   if (token) await deleteSession(c.env.DB, token)
   return c.json({ ok: true })
+})
+
+// Product images, stored in R2 under a random key.
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+}
+
+app.post('/api/admin/uploads', async (c) => {
+  if (!c.env.IMAGES) return c.json({ error: 'Image storage is not configured.' }, 503)
+  let form: Record<string, unknown>
+  try {
+    form = await c.req.parseBody()
+  } catch {
+    return c.json({ error: 'Send the image as a form field named file.' }, 400)
+  }
+  const file = form.file
+  if (!(file instanceof File)) return c.json({ error: 'Choose an image file to upload.' }, 400)
+  const ext = IMAGE_TYPES[file.type]
+  if (!ext) return c.json({ error: 'Use a PNG, JPEG, WebP or AVIF image.' }, 415)
+  if (file.size > MAX_IMAGE_BYTES) return c.json({ error: 'The image must be 5 MB or smaller.' }, 413)
+  if (file.size === 0) return c.json({ error: 'The image file is empty.' }, 400)
+  const key = `products/${crypto.randomUUID()}.${ext}`
+  await c.env.IMAGES.put(key, file.stream(), {
+    httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
+  })
+  return c.json({ ok: true, key, url: `/api/images/${key}` }, 201)
 })
 
 // Admin product CRUD.
@@ -159,8 +205,11 @@ app.put('/api/admin/products/:id', async (c) => {
 
 app.delete('/api/admin/products/:id', async (c) => {
   try {
+    const product = await getProduct(c.env.DB, c.req.param('id'))
     const ok = await deleteProduct(c.env.DB, c.req.param('id'))
     if (!ok) return c.json({ error: 'Product not found.' }, 404)
+    const key = product?.imageUrl.startsWith('/api/images/') ? product.imageUrl.slice('/api/images/'.length) : ''
+    if (key && c.env.IMAGES) await c.env.IMAGES.delete(key).catch(() => undefined)
     return c.json({ ok: true })
   } catch (error) {
     console.error('product delete failed', error)

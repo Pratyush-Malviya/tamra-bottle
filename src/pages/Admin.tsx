@@ -18,6 +18,7 @@ type StoredProduct = {
   note: string
   summary: string
   story: string
+  imageUrl: string
   highlights: string[]
   specs: { label: string; value: string }[]
   silhouette: [number, number][]
@@ -114,6 +115,7 @@ function emptyProduct(): StoredProduct {
     note: '',
     summary: '',
     story: '',
+    imageUrl: '',
     highlights: [],
     specs: [],
     silhouette: [[0.002, 0], [0.4, 0.5], [0.2, 1.0]],
@@ -125,7 +127,7 @@ function emptyProduct(): StoredProduct {
   }
 }
 
-function ProductForm({ initial, onSave, onCancel }: { initial: StoredProduct; onSave: (p: StoredProduct) => Promise<void>; onCancel: () => void }) {
+function ProductForm({ initial, token, onSave, onCancel }: { initial: StoredProduct; token: string; onSave: (p: StoredProduct) => Promise<void>; onCancel: () => void }) {
   const [p, setP] = useState<StoredProduct>(initial)
   const [highlightsText, setHighlightsText] = useState(initial.highlights.join('\n'))
   const [specsText, setSpecsText] = useState(initial.specs.map((s) => `${s.label}|${s.value}`).join('\n'))
@@ -133,6 +135,28 @@ function ProductForm({ initial, onSave, onCancel }: { initial: StoredProduct; on
   const [finishesSet, setFinishesSet] = useState<Set<Finish>>(new Set(initial.finishes))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const uploadImage = async (file: File) => {
+    setError(null)
+    setUploading(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const res = await fetch('/api/admin/uploads', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      })
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
+      if (!res.ok || !data.url) throw new Error(data.error || `Upload failed (${res.status})`)
+      setP((prev) => ({ ...prev, imageUrl: data.url as string }))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const toggleFinish = (f: Finish) => {
     setFinishesSet((prev) => {
@@ -225,6 +249,49 @@ function ProductForm({ initial, onSave, onCancel }: { initial: StoredProduct; on
         <Field label="Story">
           <textarea value={p.story} onChange={(e) => setP({ ...p, story: e.target.value })} className={textareaCls} rows={4} />
         </Field>
+        <div>
+          <span className="text-[11px] uppercase tracking-[0.18em] text-muted">Product image</span>
+          <div className="mt-1 flex items-start gap-4">
+            {p.imageUrl ? (
+              <img src={p.imageUrl} alt="" className="h-24 w-24 rounded-control object-cover" />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-control border border-line text-[11px] text-muted">
+                No image
+              </div>
+            )}
+            <div className="space-y-2">
+              <label
+                className={cx(
+                  'inline-flex h-9 cursor-pointer items-center rounded-control border border-line px-3 text-[13px] text-primary',
+                  uploading && 'opacity-60',
+                )}
+              >
+                {uploading ? 'Uploading…' : p.imageUrl ? 'Replace image' : 'Upload image'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/avif"
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) uploadImage(file)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+              {p.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setP({ ...p, imageUrl: '' })}
+                  className="block text-[12px] text-muted hover:text-primary"
+                >
+                  Remove image
+                </button>
+              ) : null}
+              <p className="text-[11px] text-muted">PNG, JPEG, WebP or AVIF, up to 5 MB.</p>
+            </div>
+          </div>
+        </div>
         <div>
           <span className="text-[11px] uppercase tracking-[0.18em] text-muted">Finishes</span>
           <div className="mt-1 flex gap-3">
@@ -320,10 +387,10 @@ function ProductsTab({ token, onChanged }: { token: string; onChanged: () => voi
   }
 
   if (creating) {
-    return <ProductForm initial={emptyProduct()} onSave={save} onCancel={() => setCreating(false)} />
+    return <ProductForm initial={emptyProduct()} token={token} onSave={save} onCancel={() => setCreating(false)} />
   }
   if (editing) {
-    return <ProductForm initial={editing} onSave={save} onCancel={() => setEditing(null)} />
+    return <ProductForm initial={editing} token={token} onSave={save} onCancel={() => setEditing(null)} />
   }
 
   return (
@@ -339,6 +406,7 @@ function ProductsTab({ token, onChanged }: { token: string; onChanged: () => voi
         <table className="w-full text-[13px]">
           <thead>
             <tr className="text-left text-muted">
+              <th className="py-2"></th>
               <th className="py-2">Name</th>
               <th className="py-2">Slug</th>
               <th className="py-2">Family</th>
@@ -350,6 +418,13 @@ function ProductsTab({ token, onChanged }: { token: string; onChanged: () => voi
           <tbody>
             {products.map((p) => (
               <tr key={p.id} className="border-t border-line">
+                <td className="py-2">
+                  {p.imageUrl ? (
+                    <img src={p.imageUrl} alt="" className="h-10 w-10 rounded-[6px] object-cover" />
+                  ) : (
+                    <div className="h-10 w-10 rounded-[6px] bg-surface" />
+                  )}
+                </td>
                 <td className="py-2 text-primary">{p.name}</td>
                 <td className="py-2 text-muted">{p.slug}</td>
                 <td className="py-2 text-muted">{p.family}</td>

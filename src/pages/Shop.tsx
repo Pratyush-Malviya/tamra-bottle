@@ -42,13 +42,24 @@ function ShopCard({ product, finish }: { product: StoredProduct; finish: Finish 
         ref={ref}
         className="relative h-[340px] overflow-hidden rounded-card bg-surface sm:h-[440px]"
       >
-        {near ? <ProductScene product={product} finish={finish} className="absolute inset-0" /> : null}
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : near ? (
+          <ProductScene product={product} finish={finish} className="absolute inset-0" />
+        ) : null}
         <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-bg/85 px-3 py-1 text-[12px] tabular-nums text-primary backdrop-blur-sm">
           ${product.price}
         </span>
-        <span className="pointer-events-none absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.22em] text-muted">
-          Drag to turn
-        </span>
+        {product.imageUrl ? null : (
+          <span className="pointer-events-none absolute bottom-4 left-4 text-[10px] uppercase tracking-[0.22em] text-muted">
+            Drag to turn
+          </span>
+        )}
       </div>
 
       <div className="mt-5 flex items-baseline justify-between gap-3">

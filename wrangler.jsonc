@@ -11,5 +11,8 @@
   "observability": { "enabled": true },
   "d1_databases": [
     { "binding": "DB", "database_name": "tamra-subscribers", "database_id": "local-dev" }
+  ],
+  "r2_buckets": [
+    { "binding": "IMAGES", "bucket_name": "tamra-images" }
   ]
 }

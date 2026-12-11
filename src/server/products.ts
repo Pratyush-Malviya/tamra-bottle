@@ -15,6 +15,8 @@ export type StoredProduct = {
   note: string
   summary: string
   story: string
+  /** Uploaded photo path (`/api/images/...`), or empty for none. */
+  imageUrl: string
   highlights: string[]
   specs: { label: string; value: string }[]
   silhouette: [number, number][]
@@ -47,6 +49,7 @@ export type ProductInput = {
   note?: string
   summary?: string
   story?: string
+  imageUrl?: string
   highlights?: unknown
   specs?: unknown
   silhouette?: unknown
@@ -65,7 +68,7 @@ export class ConflictError extends Error {}
 export class NotFoundError extends Error {}
 
 const schema = [
-  "create table if not exists products (id text primary key, slug text not null unique, name text not null, family text not null check (family in ('flask', 'pocket', 'carafe')), capacity_ml integer not null, price real not null, note text not null default '', summary text not null default '', story text not null default '', highlights text not null default '[]', specs text not null default '[]', silhouette text not null, neck_radius real not null, cap text not null check (cap in ('threaded', 'cork')), finishes text not null default '[]', sort_order integer not null default 0, created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))",
+  "create table if not exists products (id text primary key, slug text not null unique, name text not null, family text not null check (family in ('flask', 'pocket', 'carafe')), capacity_ml integer not null, price real not null, note text not null default '', summary text not null default '', story text not null default '', image_url text not null default '', highlights text not null default '[]', specs text not null default '[]', silhouette text not null, neck_radius real not null, cap text not null check (cap in ('threaded', 'cork')), finishes text not null default '[]', sort_order integer not null default 0, created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), updated_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))",
   'create index if not exists products_sort_order_idx on products (sort_order, name)',
   'create table if not exists product_stock (product_id text not null, finish text not null, quantity integer not null default 0, primary key (product_id, finish), foreign key (product_id) references products (id) on delete cascade)',
   'create table if not exists orders (id integer primary key autoincrement, product_id text not null, finish text not null, quantity integer not null, unit_price real not null, note text, created_at text not null default (strftime(\'%Y-%m-%dT%H:%M:%fZ\', \'now\')))',
@@ -79,6 +82,8 @@ export function ensureSchema(db: D1Database): Promise<void> {
   if (!ready) {
     ready = db
       .batch(schema.map((statement) => db.prepare(statement)))
+      // Tables made before image uploads lack the column; add it once.
+      .then(() => db.prepare("alter table products add column image_url text not null default ''").run().catch(() => undefined))
       .then(() => seedIfEmpty(db))
       .then(() => undefined)
       .catch((error: unknown) => {
@@ -95,8 +100,8 @@ async function seedIfEmpty(db: D1Database): Promise<void> {
   for (const p of SEED_PRODUCTS) {
     await db
       .prepare(
-        `insert into products (id, slug, name, family, capacity_ml, price, note, summary, story, highlights, specs, silhouette, neck_radius, cap, finishes, sort_order)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `insert into products (id, slug, name, family, capacity_ml, price, note, summary, story, image_url, highlights, specs, silhouette, neck_radius, cap, finishes, sort_order)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         p.id,
@@ -108,6 +113,7 @@ async function seedIfEmpty(db: D1Database): Promise<void> {
         p.note,
         p.summary,
         p.story,
+        '',
         JSON.stringify(p.highlights),
         JSON.stringify(p.specs),
         JSON.stringify(p.silhouette),
@@ -147,6 +153,7 @@ function rowToProduct(row: any, stockRows: { finish: string; quantity: number }[
     note: row.note,
     summary: row.summary,
     story: row.story,
+    imageUrl: row.image_url ?? '',
     highlights: parseJson<string[]>(row.highlights, []),
     specs: parseJson<{ label: string; value: string }[]>(row.specs, []),
     silhouette: parseJson<[number, number][]>(row.silhouette, []),
@@ -229,6 +236,14 @@ export function validateProduct(input: ProductInput): { ok: true; product: Omit<
   const sortOrder = input.sortOrder === undefined ? 0 : Number(input.sortOrder)
   if (!Number.isFinite(sortOrder)) errors.push('sortOrder must be a number')
 
+  const imageUrl = typeof input.imageUrl === 'string' ? input.imageUrl.trim() : ''
+  if (imageUrl) {
+    if (imageUrl.length > 500) errors.push('imageUrl must be 500 characters or fewer')
+    else if (!imageUrl.startsWith('/api/images/') && !/^https:\/\//.test(imageUrl)) {
+      errors.push('imageUrl must be an uploaded image path or an https URL')
+    }
+  }
+
   if (errors.length) return { ok: false, errors }
 
   return {
@@ -243,6 +258,7 @@ export function validateProduct(input: ProductInput): { ok: true; product: Omit<
       note: typeof input.note === 'string' ? input.note.trim() : '',
       summary: typeof input.summary === 'string' ? input.summary.trim() : '',
       story: typeof input.story === 'string' ? input.story.trim() : '',
+      imageUrl,
       highlights,
       specs,
       silhouette,
@@ -283,8 +299,8 @@ export async function createProduct(db: D1Database, input: ProductInput): Promis
   if (exists) throw new ConflictError('A product with this id or slug already exists')
   await db
     .prepare(
-      `insert into products (id, slug, name, family, capacity_ml, price, note, summary, story, highlights, specs, silhouette, neck_radius, cap, finishes, sort_order)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `insert into products (id, slug, name, family, capacity_ml, price, note, summary, story, image_url, highlights, specs, silhouette, neck_radius, cap, finishes, sort_order)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       p.id,
@@ -296,6 +312,7 @@ export async function createProduct(db: D1Database, input: ProductInput): Promis
       p.note,
       p.summary,
       p.story,
+      p.imageUrl,
       JSON.stringify(p.highlights),
       JSON.stringify(p.specs),
       JSON.stringify(p.silhouette),
@@ -330,6 +347,7 @@ export async function updateProduct(db: D1Database, id: string, input: ProductIn
     note: existing.note,
     summary: existing.summary,
     story: existing.story,
+    imageUrl: existing.image_url ?? '',
     highlights: parseJson(existing.highlights, []),
     specs: parseJson(existing.specs, []),
     silhouette: parseJson(existing.silhouette, []),
@@ -349,7 +367,7 @@ export async function updateProduct(db: D1Database, id: string, input: ProductIn
   }
   await db
     .prepare(
-      `update products set id=?, slug=?, name=?, family=?, capacity_ml=?, price=?, note=?, summary=?, story=?, highlights=?, specs=?, silhouette=?, neck_radius=?, cap=?, finishes=?, sort_order=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') where id=?`,
+      `update products set id=?, slug=?, name=?, family=?, capacity_ml=?, price=?, note=?, summary=?, story=?, image_url=?, highlights=?, specs=?, silhouette=?, neck_radius=?, cap=?, finishes=?, sort_order=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') where id=?`,
     )
     .bind(
       p.id,
@@ -361,6 +379,7 @@ export async function updateProduct(db: D1Database, id: string, input: ProductIn
       p.note,
       p.summary,
       p.story,
+      p.imageUrl,
       JSON.stringify(p.highlights),
       JSON.stringify(p.specs),
       JSON.stringify(p.silhouette),

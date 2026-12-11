@@ -173,9 +173,8 @@ Phase 4 — Polish and deploy
 
 - Silhouette editing by hand is error-prone; the form shows a live 3D preview
   to catch mistakes. Consider adding a simple point editor later (out of scope).
-- Image upload: the site has no product photos (3D only), so none needed. If
-  marketing images are wanted later, use Cloudflare R2 (not available in this
-  Sites setup) or store base64 in D1 (not recommended).
+- Image upload: product photos are stored in Cloudflare R2 (binding `IMAGES`)
+  and served from `/api/images/...`. The database keeps only the URL.
 - Admin password must be set as a secret env var in the Sites dashboard before
   deploy; otherwise login is disabled.
 - D1 is the only store reachable from a Sites Worker; no external DB.
@@ -186,7 +185,7 @@ Phase 4 — Polish and deploy
 - Customer checkout / payments (needs Stripe/Razorpay account).
 - Multi-user admin roles, audit log, email notifications.
 - Editing marketing copy from the panel.
-- Image uploads.
+
 
 ## Success check
 
