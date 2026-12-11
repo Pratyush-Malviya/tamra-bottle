@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { Container } from '../components/Container'
 import { brand, footer, finishes, launchList } from '../content'
 import { cx } from '../lib/cx'
+import { Link } from '../lib/router'
 
 type Summary = { total: number; latest: string | null }
 
@@ -134,7 +135,12 @@ export function Footer() {
           </form>
         </div>
 
-        <p className="mt-10 border-t border-line pt-6 text-[12px] text-muted">{footer.legal}</p>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-[12px] text-muted">
+          <p>{footer.legal}</p>
+          <Link to="/admin" className="transition-colors hover:text-primary">
+            {footer.admin}
+          </Link>
+        </div>
       </Container>
     </footer>
   )

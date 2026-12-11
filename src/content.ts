@@ -452,6 +452,7 @@ export const footer = {
     { title: 'Workshop', links: ['Our story', 'The process', 'Repairs', 'Contact'] },
   ],
   legal: `© ${new Date().getFullYear()} Tamra Copper Works. A demo storefront.`,
+  admin: 'Admin panel',
 }
 
 export const launchList = {
